@@ -3,24 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartSlides — Link TV Calendar</title>
+  <title>SmartSlides TV – Connect Your Calendar</title>
   <style>
-    :root {
-      --bg: #0b0d12;
-      --surface: #141822;
-      --surface-border: rgba(255, 255, 255, 0.12);
-      --text: #f5f7fb;
-      --muted: #9aa4b8;
-      --accent: #ffffff;
-      --accent-ink: #0a0a0c;
-      --success: #34d399;
-      --error: #f87171;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -28,162 +13,140 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: radial-gradient(circle at top, #1b2232 0%, var(--bg) 65%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #182032 0%, #0b0e14 100%);
+      color: #f3f5f8;
     }
-
     .card {
       width: 100%;
       max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
+      background: #141923;
+      border: 1px solid #262f40;
       border-radius: 20px;
       padding: 28px 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
-
     .badge {
       display: inline-block;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: #9aa6bc;
+      background: #1e2534;
+      border: 1px solid #2f394d;
+      padding: 5px 12px;
+      border-radius: 999px;
       margin-bottom: 14px;
     }
-
     h1 {
-      margin: 0 0 8px;
-      font-size: 24px;
+      margin: 0 0 10px;
+      font-size: 26px;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
-
-    p.subtitle {
-      margin: 0 0 22px;
+    .subtitle {
+      margin: 0 0 24px;
       font-size: 14px;
       line-height: 1.5;
-      color: var(--muted);
+      color: #9aa6bc;
     }
-
     label {
       display: block;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 7px;
+      color: #9aa6bc;
+      margin-bottom: 8px;
     }
-
-    input[type="text"],
-    input[type="url"] {
+    input {
       width: 100%;
-      padding: 13px 14px;
+      background: #1b2230;
+      border: 1px solid #333f54;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
+      color: #ffffff;
+      padding: 14px 16px;
       font-size: 15px;
       outline: none;
-      margin-bottom: 16px;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      margin-bottom: 18px;
+      transition: border-color 0.15s;
     }
-
-    input.code-input {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 0.25em;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-
     input:focus {
-      border-color: rgba(255, 255, 255, 0.72);
-      background: rgba(255, 255, 255, 0.09);
+      border-color: #7aa2f7;
     }
-
+    input#code {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      padding-left: 22px;
+    }
     button {
       width: 100%;
-      padding: 14px 18px;
+      background: #ffffff;
+      color: #0b0e14;
       border: none;
       border-radius: 12px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 15px;
+      padding: 15px;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.1s ease;
+      transition: opacity 0.15s;
     }
-
-    button:hover {
-      opacity: 0.92;
-    }
-
-    button:active {
-      transform: scale(0.99);
-    }
-
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.6;
       cursor: not-allowed;
     }
-
-    .hint {
-      margin-top: 14px;
-      font-size: 12px;
-      line-height: 1.5;
-      color: var(--muted);
-    }
-
     .status {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 14px;
+      margin-top: 14px;
+      font-size: 13px;
       line-height: 1.45;
+      padding: 12px 14px;
+      border-radius: 10px;
       display: none;
     }
-
-    .status.success {
+    .status.ok {
       display: block;
-      background: rgba(52, 211, 153, 0.12);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      color: var(--success);
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
     }
-
-    .status.error {
+    .status.err {
       display: block;
-      background: rgba(248, 113, 113, 0.12);
-      border: 1px solid rgba(248, 113, 113, 0.35);
-      color: var(--error);
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .hint {
+      margin: 20px 0 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #8491a8;
+    }
+    .hint strong {
+      color: #cbd5e1;
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <span class="badge">SmartSlides TV</span>
+    <div class="badge">SMARTSLIDES TV</div>
     <h1>Connect Your Calendar</h1>
     <p class="subtitle">
       Paste your private calendar iCal (.ics or webcal://) address to send it directly to your TV screensaver.
     </p>
 
-    <form id="pairingForm" novalidate>
-      <label for="pairingCode">TV Pairing Code</label>
+    <form id="pairForm">
+      <label for="code">TV Pairing Code</label>
       <input
-        id="pairingCode"
-        name="pairingCode"
+        id="code"
+        name="code"
         type="text"
         inputmode="numeric"
         maxlength="6"
-        autocomplete="one-time-code"
         placeholder="000000"
-        class="code-input"
+        autocomplete="one-time-code"
         required
       />
 
@@ -192,7 +155,7 @@
         id="icalUrl"
         name="icalUrl"
         type="url"
-        placeholder="(https://calendar.google.com/calendar/ical/.../basic.ics)]"
+        placeholder="Paste .ics link here"
         autocomplete="off"
         spellcheck="false"
         required
@@ -201,109 +164,77 @@
       <button id="submitBtn" type="submit">Send Calendar to TV</button>
     </form>
 
-    <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+    <div id="status" class="status" role="status"></div>
 
     <p class="hint">
-      In Google Calendar, open <strong>Settings &rarr; Integrate calendar &rarr; Secret address in iCal format</strong>.
-      In Apple iCloud or Outlook, copy your shared/published <code>.ics</code> or <code>webcal://</code> link.
+      In Google Calendar, open <strong>Settings → Integrate calendar → Secret address in iCal format</strong>. In Apple iCloud or Outlook, copy your shared/published <code>.ics</code> or <code>webcal://</code> link.
     </p>
   </main>
 
   <script type="module">
-    import { initializeApp } from "[https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js](https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js)";
-    import { getDatabase, ref, set } from "[https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js](https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js)";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAYfjK1Gkrio5-IAtaaPQv2GgfEGceJqWk",
       authDomain: "smartslides-55a14.firebaseapp.com",
-      databaseURL: "[https://smartslides-55a14-default-rtdb.europe-west1.firebasedatabase.app](https://smartslides-55a14-default-rtdb.europe-west1.firebasedatabase.app)",
+      databaseURL: "https://smartslides-55a14-default-rtdb.europe-west1.firebasedatabase.app",
       projectId: "smartslides-55a14",
       storageBucket: "smartslides-55a14.firebasestorage.app",
-      messagingSenderId: "312996132506",
-      appId: "1:312996132506:web:38f1bfec60fee6be7ad123"
+      messagingSenderId: "849809042581",
+      appId: "1:849809042581:web:4419ba85f8c8f43f598192"
     };
 
     const app = initializeApp(firebaseConfig);
-    const database = getDatabase(app);
+    const db = getDatabase(app);
 
-    const codeInput = document.getElementById("pairingCode");
+    const codeInput = document.getElementById("code");
     const urlInput = document.getElementById("icalUrl");
+    const form = document.getElementById("pairForm");
     const submitBtn = document.getElementById("submitBtn");
-    const statusBox = document.getElementById("statusBox");
-    const form = document.getElementById("pairingForm");
+    const statusBox = document.getElementById("status");
 
-    // Read ?code=XXXXXX from the scanned QR URL
     const params = new URLSearchParams(window.location.search);
-    const codeFromUrl = (params.get("code") || "").replace(/\D/g, "").slice(0, 6);
-    if (codeFromUrl.length > 0) {
-      codeInput.value = codeFromUrl;
+    const initialCode = (params.get("code") || "").replace(/\D/g, "").slice(0, 6);
+    if (initialCode) {
+      codeInput.value = initialCode;
     }
 
-    function showStatus(type, message) {
-      statusBox.className = "status " + type;
+    function showStatus(message, isError) {
       statusBox.textContent = message;
-    }
-
-    function normalizeIcalUrl(rawValue) {
-      let trimmed = rawValue.trim();
-      if (!trimmed) return null;
-      if (trimmed.toLowerCase().startsWith("webcal://")) {
-        trimmed = "https://" + trimmed.slice("webcal://".length);
-      } else if (trimmed.toLowerCase().startsWith("webcals://")) {
-        trimmed = "https://" + trimmed.slice("webcals://".length);
-      }
-      try {
-        const parsed = new URL(trimmed);
-        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-          return null;
-        }
-        return parsed.toString();
-      } catch {
-        return null;
-      }
+      statusBox.className = "status " + (isError ? "err" : "ok");
     }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      statusBox.className = "status";
-
       const code = codeInput.value.replace(/\D/g, "").trim();
-      if (!/^\d{6}$/.test(code)) {
-        showStatus("error", "Please enter the 6-digit pairing code displayed on your TV.");
-        codeInput.focus();
+      let icalUrl = urlInput.value.trim();
+
+      if (code.length !== 6) {
+        showStatus("Please enter the 6-digit pairing code shown on your TV.", true);
         return;
       }
-
-      const normalizedUrl = normalizeIcalUrl(urlInput.value);
-      if (!normalizedUrl) {
-        showStatus("error", "Please paste a valid https://, http://, or webcal:// iCal URL.");
-        urlInput.focus();
-        return;
+      if (icalUrl.startsWith("webcal://")) {
+        icalUrl = "https://" + icalUrl.slice("webcal://".length);
+      } else if (icalUrl.startsWith("webcals://")) {
+        icalUrl = "https://" + icalUrl.slice("webcals://".length);
       }
-
-      if (firebaseConfig.databaseURL.includes("YOUR_PROJECT_ID")) {
-        showStatus(
-          "error",
-          "Firebase config placeholders have not been replaced yet. Update firebaseConfig in index.html before deploying."
-        );
+      if (!icalUrl.startsWith("https://") && !icalUrl.startsWith("http://")) {
+        showStatus("Please paste a valid .ics or webcal:// calendar link.", true);
         return;
       }
 
       submitBtn.disabled = true;
-      submitBtn.textContent = "Sending to TV...";
+      submitBtn.textContent = "Sending...";
 
       try {
-        await set(ref(database, "calendar_pairing/" + code), {
-          icalUrl: normalizedUrl,
+        await set(ref(db, "calendar_pairing/" + code), {
+          icalUrl: icalUrl,
           updatedAt: Date.now()
         });
-        showStatus("success", "Sent! Your TV screensaver will load your calendar events in a few seconds.");
+        showStatus("Sent! Your TV screensaver will load your calendar events in a few seconds.", false);
       } catch (err) {
-        console.error("Failed to save iCal URL to Firebase Realtime Database", err);
-        showStatus(
-          "error",
-          "Could not save to Firebase (" + (err?.message || "network error") + "). Check database rules and connection."
-        );
+        showStatus("Failed to send: " + (err?.message || "Check Firebase rules and API key restrictions."), true);
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Send Calendar to TV";
