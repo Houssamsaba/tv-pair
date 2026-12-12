@@ -112,6 +112,12 @@
       border: 1px solid rgba(34, 197, 94, 0.4);
       color: #86efac;
     }
+    .status.warn {
+      display: block;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
     .status.err {
       display: block;
       background: rgba(239, 68, 68, 0.14);
@@ -155,7 +161,7 @@
         id="icalUrl"
         name="icalUrl"
         type="url"
-        placeholder="Paste .ics link here"
+        placeholder="Paste private .ics link here"
         autocomplete="off"
         spellcheck="false"
         required
@@ -167,12 +173,13 @@
     <div id="status" class="status" role="status"></div>
 
     <p class="hint">
-      In Google Calendar, open <strong>Settings → Integrate calendar → Secret address in iCal format</strong>. In Apple iCloud or Outlook, copy your shared/published <code>.ics</code> or <code>webcal://</code> link.
+      In Google Calendar (use a mobile or desktop web browser, not the mobile app), open <strong>Settings → Integrate calendar → Secret address in iCal format</strong>. Avoid public calendar links. In Apple iCloud or Outlook, copy your private/shared <code>.ics</code> or <code>webcal://</code> link.
     </p>
   </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
     import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
     const firebaseConfig = {
@@ -186,6 +193,7 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getDatabase(app);
 
     const codeInput = document.getElementById("code");
@@ -194,47 +202,113 @@
     const submitBtn = document.getElementById("submitBtn");
     const statusBox = document.getElementById("status");
 
+    let pendingWarningUrl = null;
+
     const params = new URLSearchParams(window.location.search);
     const initialCode = (params.get("code") || "").replace(/\D/g, "").slice(0, 6);
     if (initialCode) {
       codeInput.value = initialCode;
     }
 
-    function showStatus(message, isError) {
+    function showStatus(message, type) {
       statusBox.textContent = message;
-      statusBox.className = "status " + (isError ? "err" : "ok");
+      statusBox.className = "status " + type;
     }
+
+    function normalizeCalendarUrl(rawUrl) {
+      let cleaned = (rawUrl || "").trim();
+      if (cleaned.startsWith("webcal://")) {
+        cleaned = "https://" + cleaned.slice("webcal://".length);
+      } else if (cleaned.startsWith("webcals://")) {
+        cleaned = "https://" + cleaned.slice("webcals://".length);
+      }
+      return cleaned;
+    }
+
+    function inspectCalendarLink(normalizedUrl) {
+      let parsed;
+      try {
+        parsed = new URL(normalizedUrl);
+      } catch (_) {
+        return { valid: false, warning: "" };
+      }
+
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return { valid: false, warning: "" };
+      }
+
+      const fullLower = normalizedUrl.toLowerCase();
+      const pathLower = parsed.pathname.toLowerCase();
+      const hasIcs = pathLower.endsWith(".ics") || fullLower.includes(".ics");
+
+      const looksLikeGoogleWebView =
+        fullLower.includes("calendar.google.com/calendar/u/") ||
+        fullLower.includes("calendar.google.com/calendar/embed") ||
+        (fullLower.includes("calendar.google.com") && !pathLower.endsWith(".ics") && !pathLower.includes("/ical/"));
+
+      const looksLikePublicFeed = pathLower.includes("/public/") && hasIcs;
+
+      if (looksLikePublicFeed) {
+        return {
+          valid: true,
+          warning:
+            "Warning: This looks like a PUBLIC calendar link rather than a private/secret .ics feed. If you meant to share a private calendar, copy the Secret address in iCal format (.ics) instead. Click 'Send Calendar to TV' again to send anyway."
+        };
+      }
+
+      if (!hasIcs || looksLikeGoogleWebView) {
+        return {
+          valid: true,
+          warning:
+            "Warning: This link does not look like a private .ics calendar feed (it may be a normal web page or non-.ics link). Open your calendar in a mobile or desktop web browser and copy the private/secret .ics address. Click 'Send Calendar to TV' again if you still want to send this link."
+        };
+      }
+
+      return { valid: true, warning: "" };
+    }
+
+    urlInput.addEventListener("input", () => {
+      pendingWarningUrl = null;
+    });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const code = codeInput.value.replace(/\D/g, "").trim();
-      let icalUrl = urlInput.value.trim();
+      const icalUrl = normalizeCalendarUrl(urlInput.value);
 
       if (code.length !== 6) {
-        showStatus("Please enter the 6-digit pairing code shown on your TV.", true);
-        return;
-      }
-      if (icalUrl.startsWith("webcal://")) {
-        icalUrl = "https://" + icalUrl.slice("webcal://".length);
-      } else if (icalUrl.startsWith("webcals://")) {
-        icalUrl = "https://" + icalUrl.slice("webcals://".length);
-      }
-      if (!icalUrl.startsWith("https://") && !icalUrl.startsWith("http://")) {
-        showStatus("Please paste a valid .ics or webcal:// calendar link.", true);
+        showStatus("Please enter the 6-digit pairing code shown on your TV.", "err");
         return;
       }
 
+      if (!icalUrl.startsWith("https://") && !icalUrl.startsWith("http://")) {
+        showStatus("Please paste a valid .ics or webcal:// calendar link.", "err");
+        return;
+      }
+
+      const check = inspectCalendarLink(icalUrl);
+      if (check.warning && pendingWarningUrl !== icalUrl) {
+        pendingWarningUrl = icalUrl;
+        showStatus(check.warning, "warn");
+        return;
+      }
+
+      pendingWarningUrl = null;
       submitBtn.disabled = true;
       submitBtn.textContent = "Sending...";
 
       try {
-        await set(ref(db, "calendar_pairing/" + code), {
+        if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+
+        await set(ref(db, "pairings/" + code), {
           icalUrl: icalUrl,
           updatedAt: Date.now()
         });
-        showStatus("Sent! Your TV screensaver will load your calendar events in a few seconds.", false);
+        showStatus("Sent! Your TV screensaver will load your calendar events in a few seconds.", "ok");
       } catch (err) {
-        showStatus("Failed to send: " + (err?.message || "Check Firebase rules and API key restrictions."), true);
+        showStatus("Failed to send: " + (err?.message || "Check Firebase rules, Anonymous Auth, and API key restrictions."), "err");
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Send Calendar to TV";
