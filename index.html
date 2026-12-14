@@ -92,11 +92,24 @@
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, border-color 0.15s;
     }
     button:disabled {
       opacity: 0.6;
       cursor: not-allowed;
+    }
+    button.secondary {
+      margin-top: 10px;
+      background: transparent;
+      color: #9aa6bc;
+      border: 1px solid #2f394d;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.secondary:hover {
+      color: #f3f5f8;
+      border-color: #4b5a78;
     }
     .status {
       margin-top: 14px;
@@ -168,6 +181,7 @@
       />
 
       <button id="submitBtn" type="submit">Send Calendar to TV</button>
+      <button id="clearCacheBtn" class="secondary" type="button">Clear Local Cache &amp; Session</button>
     </form>
 
     <div id="status" class="status" role="status"></div>
@@ -179,7 +193,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getAuth, signInAnonymously, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { getAuth, signInAnonymously, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
     import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
     const firebaseConfig = {
@@ -200,6 +214,7 @@
     const urlInput = document.getElementById("icalUrl");
     const form = document.getElementById("pairForm");
     const submitBtn = document.getElementById("submitBtn");
+    const clearCacheBtn = document.getElementById("clearCacheBtn");
     const statusBox = document.getElementById("status");
 
     let pendingWarningUrl = null;
@@ -269,6 +284,42 @@
 
     urlInput.addEventListener("input", () => {
       pendingWarningUrl = null;
+    });
+
+    clearCacheBtn.addEventListener("click", async () => {
+      clearCacheBtn.disabled = true;
+      clearCacheBtn.textContent = "Clearing...";
+      try {
+        if (auth.currentUser) {
+          try {
+            await deleteUser(auth.currentUser);
+          } catch (_) {
+            await signOut(auth);
+          }
+        }
+        localStorage.clear();
+        sessionStorage.clear();
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+        if (window.indexedDB && indexedDB.databases) {
+          const dbs = await indexedDB.databases();
+          for (const dbInfo of dbs) {
+            if (dbInfo.name) {
+              indexedDB.deleteDatabase(dbInfo.name);
+            }
+          }
+        }
+        urlInput.value = "";
+        pendingWarningUrl = null;
+        showStatus("Local cache, storage, and session cleared.", "ok");
+      } catch (err) {
+        showStatus("Could not clear all browser storage: " + (err?.message || "Unknown error"), "err");
+      } finally {
+        clearCacheBtn.disabled = false;
+        clearCacheBtn.textContent = "Clear Local Cache & Session";
+      }
     });
 
     form.addEventListener("submit", async (event) => {
