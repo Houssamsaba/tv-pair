@@ -179,7 +179,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { getAuth, signInAnonymously, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
     import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
     const firebaseConfig = {
@@ -217,10 +217,10 @@
 
     function normalizeCalendarUrl(rawUrl) {
       let cleaned = (rawUrl || "").trim();
-      if (cleaned.startsWith("webcal://")) {
-        cleaned = "https://" + cleaned.slice("webcal://".length);
-      } else if (cleaned.startsWith("webcals://")) {
-        cleaned = "https://" + cleaned.slice("webcals://".length);
+      if (/^webcals?:\/\//i.test(cleaned)) {
+        cleaned = "https://" + cleaned.replace(/^webcals?:\/\//i, "");
+      } else if (/^http:\/\//i.test(cleaned)) {
+        cleaned = "https://" + cleaned.slice("http://".length);
       }
       return cleaned;
     }
@@ -233,7 +233,7 @@
         return { valid: false, warning: "" };
       }
 
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      if (parsed.protocol !== "https:") {
         return { valid: false, warning: "" };
       }
 
@@ -281,12 +281,17 @@
         return;
       }
 
-      if (!icalUrl.startsWith("https://") && !icalUrl.startsWith("http://")) {
-        showStatus("Please paste a valid .ics or webcal:// calendar link.", "err");
+      if (!icalUrl.startsWith("https://")) {
+        showStatus("Please paste a valid https://, .ics, or webcal:// calendar link.", "err");
         return;
       }
 
       const check = inspectCalendarLink(icalUrl);
+      if (!check.valid) {
+        showStatus("Please paste a valid calendar URL.", "err");
+        return;
+      }
+
       if (check.warning && pendingWarningUrl !== icalUrl) {
         pendingWarningUrl = icalUrl;
         showStatus(check.warning, "warn");
@@ -298,14 +303,23 @@
       submitBtn.textContent = "Sending...";
 
       try {
-        if (!auth.currentUser) {
-          await signInAnonymously(auth);
-        }
+        const cred = auth.currentUser
+          ? { user: auth.currentUser }
+          : await signInAnonymously(auth);
 
         await set(ref(db, "pairings/" + code), {
           icalUrl: icalUrl,
           updatedAt: Date.now()
         });
+
+        try {
+          if (cred?.user) {
+            await deleteUser(cred.user);
+          }
+        } catch (_) {
+          // Best-effort cleanup of ephemeral anonymous account
+        }
+
         showStatus("Sent! Your TV screensaver will load your calendar events in a few seconds.", "ok");
       } catch (err) {
         showStatus("Failed to send: " + (err?.message || "Check Firebase rules, Anonymous Auth, and API key restrictions."), "err");
